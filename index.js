@@ -91,6 +91,9 @@
 // tool/type)، والحارس اتحط في writeLog — مفيش رفض كتابة أبدًا، الصف
 // بيتكتب عادي وعليه extra._unregistered لو القيمة مش مسجّلة + UPSERT
 // صامت في log_value_alerts بعد الكتابة.
+// v2.9.0 — 28-12-2026 — مواءمة worker-builder v4.6.1 (صفر تغيير في مسار الويبهوك/HMAC ولا في إنشاء الأوردر):
+//     ثابت واحد SHOPIFY_API_VERSION لـ shopifyGQL و diag · diag فيه سطرين `تطبيق شوبيفاي (Custom App)` و
+//     `شوبيفاي API version` (المطلوب · الفعلي من هيدر X-Shopify-API-Version) — diagShopifyApp من الهيكل.
 // v2.8.0 — 19-11-2026 — P2: حماية الأوردر العالق من التكرار (shopify_draft_id) — بند (٣) تحت.
 // v2.7.0 — 19-11-2026 — حماية دايمة من global_unique_id الفاضي + تنضيف مدخلات شكلية:
 // (١) P0: لو GTIN فاضي/مش رقمي الـ Worker بيحدد الـ variant على شوبيفاي بالـ SKU بتحقق رباعي
@@ -113,7 +116,7 @@
 // `stylebox_order_id` بقت متأكَّد منها، وفشلها بعد اكتمال الأوردر = warning في
 // السجل مش فشل (الفشل كان هيعيد المحاولة ويكرّر الأوردر على شوبيفاي — ⑩ ②)؛
 // (٦) حارس WORKER_SECRET بـ typeof/trim.
-// skills: worker-builder v4.2.0 · constants v6.0.1 · shopify-graphql-helper v3.2.0 · woocommerce-sync-helper v2.1.1 · html-builder v9.1.1 — 19-11-2026
+// skills: worker-builder v4.6.1 · constants v6.0.1 · shopify-graphql-helper v3.2.0 · woocommerce-sync-helper v2.1.1 · html-builder v9.1.1 — 28-12-2026
 // ══════════════════════════════════════════════════════════════════════
 
 // ══════════════════════════════════════════════════════════════════════
@@ -122,7 +125,8 @@
 const TOOL_NAME         = 'wc_order_transfer';  // ⚠️ كان 'wc_sync' قبل كده — راجع ملاحظة الـ migration
 const COD_GATEWAY_GID   = 'gid://shopify/PaymentGateway/125688283458';
 const STORE_CURRENCY    = 'EGP';   // ⚠️ تأكد إن عملة المتجر على Shopify فعلاً EGP
-const WORKER_VERSION    = 'v2.8.0';  // ← بيرجع في ?action=get_config — حارس الواجهة
+const WORKER_VERSION    = 'v2.9.0';  // ← بيرجع في ?action=get_config — حارس الواجهة
+const SHOPIFY_API_VERSION = '2026-10'; // ← ecommoda-constants §1 · مصدر واحد للنداء ولـ diag
 const STALE_LEDGER_MS   = 3 * 60 * 1000;  // نفس عتبة STALE_IN_PROGRESS_MS — للعرض بس
 
 // الواجهة الوحيدة اللي بتنادي الـ Worker ده. القايمة **مقفولة** لأن appId جاي
@@ -513,7 +517,7 @@ async function shopifyGQL(env, token, query, variables = {}, opName = 'shopify',
     let resp, text;
     try {
       resp = await fetchWithTimeout(
-        `https://${env.SHOP_DOMAIN}/admin/api/2026-10/graphql.json`,
+        `https://${env.SHOP_DOMAIN}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`,
         {
           method:  'POST',
           headers: {
@@ -563,6 +567,36 @@ async function shopifyGQL(env, token, query, variables = {}, opName = 'shopify',
     return data;
   }
   throw lastErr || new Error(`${opName}: فشل غير معروف`);
+}
+
+// ─── §DIAG::shopifyApp — سطرين إلزاميين في `?action=diag` (Step 5A ⑨) ───
+// ① أنهي Custom App الـ Worker واخد منه صلاحياته ② الإصدار المطلوب ↔ اللي شوبيفاي نفّذت بيه فعلًا.
+// مستقلة بنداءها: مابتحتاجش تعديل في `shopifyGQL`، ومابترميش — الفشل سطر أحمر لوحده.
+async function diagShopifyApp(env, token, apiVersion) {
+  const A = 'تطبيق شوبيفاي (Custom App)', V = 'شوبيفاي API version';
+  try {
+    const resp = await fetch(`https://${env.SHOP_DOMAIN}/admin/api/${apiVersion}/graphql.json`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': token },
+      body: JSON.stringify({ query: '{ currentAppInstallation { app { title apiKey } } }' }),
+    });
+    const served = resp.headers.get('X-Shopify-API-Version');
+    const version = {
+      ok: served === apiVersion, label: V,
+      detail: served
+        ? `المطلوب ${apiVersion} · الفعلي ${served}` + (served === apiVersion ? '' : ' — الأداة شغّالة على إصدار غير المكتوب في الكود')
+        : `المطلوب ${apiVersion} · شوبيفاي ما رجّعتش الهيدر X-Shopify-API-Version`,
+    };
+    const data = await resp.json().catch(() => null);
+    const app = data?.data?.currentAppInstallation?.app;
+    const why = data?.errors?.map?.(e => e.message).join(' | ') || `HTTP ${resp.status}`;
+    return [
+      { ok: !!app?.title, label: A, detail: app?.title ? `${app.title} · Client ID ${app.apiKey}` : `تعذّر — ${why}` },
+      version,
+    ];
+  } catch (e) {
+    return [{ ok: false, label: A, detail: e.message }, { ok: false, label: V, detail: `المطلوب ${apiVersion} · ${e.message}` }];
+  }
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -1457,6 +1491,8 @@ export default {
           //    الأداة دي بتنشئ أوردرات بس مابتقراش قديم، فالفحص معلومة مش شرط (shopify-graphql-helper §3.2).
           checks.push({ ok: true, label: 'read_all_orders',
             detail: scopes.includes('read_all_orders') ? 'ممنوحة' : 'غير ممنوحة — مش مطلوبة للأداة دي (بتنشئ أوردرات ومابتقراش قديم)' });
+          // سطرين إلزاميين (Step 5A ⑨): اسم الـ Custom App + الإصدار المطلوب ↔ الفعلي (فحص — بـ ok)
+          checks.push(...await diagShopifyApp(env, token, SHOPIFY_API_VERSION));
           const t = d?.extensions?.cost?.throttleStatus;
           if (t) checks.push({ ok: true, label: 'throttleStatus',
             detail: `متاح ${t.currentlyAvailable} من ${t.maximumAvailable} · استرجاع ${t.restoreRate}/ث` });
