@@ -21,7 +21,7 @@ function worker(u) {
   if (a === 'get_logs_export') return { ok: true, entries: r, cap: 50, total: r.length, truncated: true };
   return { ok: true, version: '9.9.9', employees: [], rows: [], checks: [], counts: {}, ledger: {} };
 }
-const b = await chromium.launch(), errs = [];
+const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM, args: ['--no-sandbox'] } : {}), errs = [];
 async function open(file) {
   const page = await b.newPage({ viewport: { width: 1440, height: 950 } }); page.on('pageerror', e => errs.push(e.message));
   await page.route('**/*', r => { const u = new URL(r.request().url()); if (u.hostname === 't.local') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(file) }); if (/workers\.dev$/.test(u.hostname)) return r.fulfill({ json: worker(u), headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } }); return r.abort(); });

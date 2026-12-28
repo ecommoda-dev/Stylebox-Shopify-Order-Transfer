@@ -203,13 +203,14 @@ git show a69fc43:index.js
 | المهارة | الإصدار وقت آخر تعديل |
 |---|---|
 | ecommoda-worker-builder | v4.6.1 |
-| ecommoda-html-builder | v9.1.1 |
+| ecommoda-html-builder | v10.7.0 |
 | ecommoda-constants | v6.0.1 |
 | shopify-graphql-helper | v3.2.0 |
 | woocommerce-sync-helper | v2.1.1 |
 
 آخر مطابقة: 28-12-2026 · `index.js` v2.9.0 (worker-builder بس) · `index.html` v1.1.0
-محرّك الجدول: `EcoTable` v1.0.0 (23-12-2026 · `index.html` v1.2.0) — تاب السجل بس اتحوّل، باقي الصفحة لسه على مطابقة 19-11 فالبصمة ما اترفعتش
+محرّك الجدول: `EcoTable` v1.0.0 (23-12-2026 · `index.html` v1.2.0)
+واجهة `index.html` v1.3.0 (28-12-2026) — html-builder v10.7.0: نافذة الإعدادات محدودة الارتفاع والجسم بيتمرر (#54) · فحص النظام بالعرض الموحّد `renderDiag` (#55، ونسخة الـ Worker سطر ℹ️) · شاشة الدخول على القالب 22 (#58 من غير `.login-desc`/`#pinLabel` + «الرقم السري» + اختيار سريع `wc_order_transfer_recent_users` · #59 القفل والترتيب). صفر تغيير في نداءات الـ Worker · صفر `min`.
 🔴 معلّقة:
 - ✅ **اتقفل 19-11-2026:** `read_products` ممنوحة (اتأكدت من `?action=diag`) و`ALTER TABLE … shopify_draft_id` اتنفّذ (اتأكد بـ `pragma_table_info`). 🔴 **لسه:** اختبار حي بأوردر تجريبي (variant من منتج DRAFT).
 - 🟡 **`paymentPending: true` في `draftOrderComplete` مُهمَل (Deprecated) في API `2026-10`** — لسه شغّال ومثبّت في docs شوبيفاي (اتأكد 18-11-2026)، فمفيش كسر دلوقتي. البديل (`paymentTerms` على الـ draft) بيغيّر سلوك الـ COD، فمتشالش من غير اختبار حي على أوردر حقيقي (Draft + Complete). لو شوبيفاي شالته في إصدار جاي، الأوردرات هتفشل بـ`failed` (قابلة لإعادة المحاولة) مش بتتكرر.
@@ -248,7 +249,8 @@ git show a69fc43:index.js
 - 🟡 **`ecommoda-tool-migration-playbook` نفسها مالهاش رقم إصدار**، فمابتدخلش جدول
   البصمة فوق رغم إنها المهارة اللي حكمت النقل ده.
 
-آخر تحديث: 28-12-2026 — v2.9.0: مواءمة worker-builder v4.6.1 — سطرين شوبيفاي في diag (التطبيق + API version المطلوب/الفعلي) وثابت `SHOPIFY_API_VERSION` واحد (صفر تغيير في الويبهوك/HMAC وإنشاء الأوردر)
+آخر تحديث: 28-12-2026 — الواجهة v1.3.0: مواءمة html-builder v10.7.0 (الإعدادات · فحص النظام · شاشة الدخول) — صفر تغيير Worker
+آخر تحديث سابق: 28-12-2026 — v2.9.0: مواءمة worker-builder v4.6.1 — سطرين شوبيفاي في diag (التطبيق + API version المطلوب/الفعلي) وثابت `SHOPIFY_API_VERSION` واحد (صفر تغيير في الويبهوك/HMAC وإنشاء الأوردر)
 آخر تحديث سابق: 23-12-2026 — الواجهة v1.2.0: تاب السجل على محرّك الجدول `EcoTable`
 آخر تحديث سابق: 19-11-2026 — v2.8.0: حماية الأوردر العالق (shopify_draft_id) فوق fallback الـ SKU وتنضيف المدخلات
 
