@@ -7,7 +7,7 @@
 **بتعمل إيه:** بتستقبل ويبهوك من WooCommerce (stylebox.online) وبتنشئ نفس الأوردر
 على Shopify تلقائيًا كأوردر COD، وبتعرض حالة النقل في شاشة عرض.
 **مين بيستخدمها:** إدارة · متابعة الأوردرات (الشاشة عرض فقط، مفيش أي أكشن).
-**الإصدار:** Worker `v2.8.0` · الواجهة `v1.2.0`   ← الاتنين مستقلين، طبيعي يختلفوا
+**الإصدار:** Worker `v2.9.0` · الواجهة `v1.2.0`   ← الاتنين مستقلين، طبيعي يختلفوا
 
 ## الروابط
 
@@ -195,20 +195,20 @@ git show a69fc43:index.js
 | ميتافيلد `stylebox_order_id` | بتتكتب من غير أي تأكيد | **متأكَّد منها**، وفشلها بعد اكتمال الأوردر = **warning** في `extra.warnings` — الرمي كان هيخلّيها `failed` فيتعاد الأوردر ويتكرر على شوبيفاي (⑩ ②) |
 | `getAccessToken` | محاولة واحدة | 3 محاولات + backoff |
 | حارس `WORKER_SECRET` | `!env.WORKER_SECRET` | `typeof`+`trim` (سر فاضي بمسافة كان بيعدّي) |
-| `diag` | فحوص D1 والمتغيّرات | + Shopify OAuth + الصلاحيات + `throttleStatus` + `actualQueryCost` + `read_all_orders` |
+| `diag` | فحوص D1 والمتغيّرات | + Shopify OAuth + الصلاحيات + `throttleStatus` + `actualQueryCost` + `read_all_orders` · **(v2.9.0)** + `تطبيق شوبيفاي (Custom App)` (الاسم · Client ID) و`شوبيفاي API version` (المطلوب · الفعلي من هيدر `X-Shopify-API-Version`، من نفس ثابت `SHOPIFY_API_VERSION` اللي بيستخدمه `shopifyGQL`) |
 | الواجهة | خروج يدوي بـ`confirm` | خروج تلقائي 60 د + خروج فوري · لون النص الثانوي أغمق |
 
 ## بصمة المهارات
 
 | المهارة | الإصدار وقت آخر تعديل |
 |---|---|
-| ecommoda-worker-builder | v4.2.0 |
+| ecommoda-worker-builder | v4.6.1 |
 | ecommoda-html-builder | v9.1.1 |
 | ecommoda-constants | v6.0.1 |
 | shopify-graphql-helper | v3.2.0 |
 | woocommerce-sync-helper | v2.1.1 |
 
-آخر مطابقة: 19-11-2026 · `index.js` v2.8.0 · `index.html` v1.1.0
+آخر مطابقة: 28-12-2026 · `index.js` v2.9.0 (worker-builder بس) · `index.html` v1.1.0
 محرّك الجدول: `EcoTable` v1.0.0 (23-12-2026 · `index.html` v1.2.0) — تاب السجل بس اتحوّل، باقي الصفحة لسه على مطابقة 19-11 فالبصمة ما اترفعتش
 🔴 معلّقة:
 - ✅ **اتقفل 19-11-2026:** `read_products` ممنوحة (اتأكدت من `?action=diag`) و`ALTER TABLE … shopify_draft_id` اتنفّذ (اتأكد بـ `pragma_table_info`). 🔴 **لسه:** اختبار حي بأوردر تجريبي (variant من منتج DRAFT).
@@ -248,7 +248,8 @@ git show a69fc43:index.js
 - 🟡 **`ecommoda-tool-migration-playbook` نفسها مالهاش رقم إصدار**، فمابتدخلش جدول
   البصمة فوق رغم إنها المهارة اللي حكمت النقل ده.
 
-آخر تحديث: 23-12-2026 — الواجهة v1.2.0: تاب السجل على محرّك الجدول `EcoTable`
+آخر تحديث: 28-12-2026 — v2.9.0: مواءمة worker-builder v4.6.1 — سطرين شوبيفاي في diag (التطبيق + API version المطلوب/الفعلي) وثابت `SHOPIFY_API_VERSION` واحد (صفر تغيير في الويبهوك/HMAC وإنشاء الأوردر)
+آخر تحديث سابق: 23-12-2026 — الواجهة v1.2.0: تاب السجل على محرّك الجدول `EcoTable`
 آخر تحديث سابق: 19-11-2026 — v2.8.0: حماية الأوردر العالق (shopify_draft_id) فوق fallback الـ SKU وتنضيف المدخلات
 
 </div>
